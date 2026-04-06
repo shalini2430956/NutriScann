@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="nutri.css" />
+<script src="nutri.js"></script>
+<title>NutriScan — Calorie & Nutrition Tracker</title>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🥗</div>
+    NutriScan
+  </div>
+  <div class="header-right">
+    <div class="server-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">Connecting...</span>
+    </div>
+    <div class="log-badge" onclick="scrollToLog()">📋 Log (<span id="logCount">0</span>)</div>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="container">
+
+  <!-- LEFT: SEARCH + SCAN -->
+  <div>
+    <div class="card">
+
+      <!-- TABS -->
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('search')">🔍 Search Food</button>
+        <button class="tab" onclick="switchTab('scan')">📷 Scan Product</button>
+      </div>
+
+      <!-- SEARCH PANEL -->
+      <div id="panel-search" class="panel active">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            class="search-input"
+            id="searchInput"
+            placeholder="Search food — banana, chicken, dal, rice..."
+            oninput="onSearchInput(this.value)"
+            onkeydown="if(event.key==='Enter') doSearch()"
+            autocomplete="off"
+          >
+          <button class="search-clear" id="clearBtn" onclick="clearSearch()">✕</button>
+        </div>
+
+        <div class="suggestions" id="suggestions"></div>
+        <div id="searchResult"></div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🥦</div>
+          <div class="empty-text">Search any food to see its nutrition info</div>
+        </div>
+      </div>
+
+      <!-- SCAN PANEL -->
+      <div id="panel-scan" class="panel">
+        <img id="previewImg" class="preview-img" alt="Food preview">
+
+        <div class="upload-zone" id="uploadZone"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <input type="file" accept="image/*" onchange="onFileSelect(event)">
+          <div class="upload-icon">📷</div>
+          <div class="upload-title">Upload food photo or nutrition label</div>
+          <div class="upload-hint">JPG, PNG, WEBP — tap or drag to upload</div>
+        </div>
+
+        <button class="btn-scan" id="scanBtn" onclick="doScan()">🔬 Analyse Nutrition with AI</button>
+
+        <div class="scan-progress" id="scanProgress">
+          <div class="progress-step">
+            <div class="step-dot" id="step1">1</div>
+            <span id="step1text">Reading image...</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="pbar1"></div></div>
+          <div class="progress-step">
+            <div class="step-dot" id="step2">2</div>
+            <span id="step2text">Identifying food...</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="pbar2"></div></div>
+          <div class="progress-step">
+            <div class="step-dot" id="step3">3</div>
+            <span id="step3text">Extracting nutrition data...</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="pbar3"></div></div>
+          <div class="progress-step">
+            <div class="step-dot" id="step4">4</div>
+            <span id="step4text">Calculating values...</span>
+          </div>
+        </div>
+
+        <div id="scanResult" style="margin-top:12px"></div>
+
+        <div class="api-note">
+          💡 <strong>AI-powered:</strong> Upload a clear photo of a nutrition label or any food.
+          Our AI reads the label or estimates based on the food it sees.
+          For best results, ensure the label is well-lit and in focus.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- RIGHT: LOG SIDEBAR -->
+  <div class="sidebar" id="sidebarLog">
+    <!-- Daily Goal Ring -->
+    <div class="card goal-section">
+      <div class="card-title">Daily Goal</div>
+      <div class="ring-wrap">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42"/>
+          <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="42"
+            stroke-dasharray="264"
+            stroke-dashoffset="264"/>
+        </svg>
+        <div class="ring-text">
+          <div class="ring-pct" id="ringPct">0%</div>
+          <div style="font-size:10px;color:var(--muted)">of goal</div>
+        </div>
+      </div>
+      <div class="goal-label" id="goalLabel">0 / 2000 kcal</div>
+      <div class="goal-note">Daily calorie goal: 2000 kcal</div>
+    </div>
+
+    <!-- Daily Totals -->
+    <div class="card">
+      <div class="card-title">Today's Totals</div>
+      <div class="daily-totals">
+        <div class="total-chip">
+          <div class="total-chip-val cal" id="totCal">0</div>
+          <div class="total-chip-lbl">Calories</div>
+        </div>
+        <div class="total-chip">
+          <div class="total-chip-val pro" id="totPro">0g</div>
+          <div class="total-chip-lbl">Protein</div>
+        </div>
+        <div class="total-chip">
+          <div class="total-chip-val fat" id="totFat">0g</div>
+          <div class="total-chip-lbl">Fat</div>
+        </div>
+        <div class="total-chip">
+          <div class="total-chip-val energy" id="totEnergy">0</div>
+          <div class="total-chip-lbl">Energy kJ</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Food Log -->
+    <div class="card">
+      <div class="card-title">Food Log</div>
+      <div class="log-list" id="logList">
+        <div class="log-empty">No food logged yet. Search and add food above.</div>
+      </div>
+      <button class="btn-log-clear" onclick="clearLog()">🗑 Clear Today's Log</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+
+</body>
+</html>
